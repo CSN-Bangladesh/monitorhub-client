@@ -14,7 +14,9 @@ class ReportErrorToMonitor implements ShouldQueue
 
     public $tries = 3;
 
-    public $backoff = 10;
+    public $backoff = [10, 30, 60];
+
+    public $timeout = 15;
 
     public $payload;
 
@@ -26,7 +28,7 @@ class ReportErrorToMonitor implements ShouldQueue
     public function handle(): void
     {
         $url = rtrim((string) config('monitor.url'), '/');
-        if (! config('monitor.enabled') || ! $url || ! config('monitor.project_key')) {
+        if (! \CsnMonitor\Support\MonitorReporter::truthy(config('monitor.enabled')) || ! $url || ! config('monitor.project_key')) {
             return;
         }
 

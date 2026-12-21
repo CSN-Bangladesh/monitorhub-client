@@ -65,7 +65,14 @@ class QueryIssueCollector
                 return;
             }
 
+            if (count(self::$groups) >= 200 && ! isset(self::$callerCache[$fingerprint])) {
+                return;
+            }
+
             if (! isset(self::$callerCache[$fingerprint])) {
+                if (count(self::$callerCache) >= 200) {
+                    return;
+                }
                 self::$callerCache[$fingerprint] = self::caller();
             }
 
@@ -87,6 +94,7 @@ class QueryIssueCollector
             self::$groups[$key]['total_time_ms'] += (float) $timeMs;
 
             if (! empty($bindings)
+                && ! self::isSensitiveSql($sql)
                 && count(self::$groups[$key]['samples']) < self::$maxSamples
             ) {
                 self::$groups[$key]['samples'][] = self::truncate(self::flattenBindings($bindings), 200);
@@ -145,8 +153,22 @@ class QueryIssueCollector
     private static function fingerprint(string $sql): string
     {
         $collapsed = preg_replace('/\s+/', ' ', trim($sql));
+        if (! is_string($collapsed)) {
+            return '';
+        }
+        // Strip literal values: they may contain secrets and they fragment
+        // grouping (in (1,2) vs in (3,4,5) is the same N+1 shape).
+        $collapsed = preg_replace("/'[^']*'/", '?', $collapsed);
+        $collapsed = preg_replace('/"[^"]*"/', '?', (string) $collapsed);
+        $collapsed = preg_replace('/\b\d+(\.\d+)?\b/', '?', (string) $collapsed);
+        $collapsed = preg_replace('/\(\?(,\s*\?)+\)/', '(?)', (string) $collapsed);
 
-        return is_string($collapsed) ? $collapsed : '';
+        return (string) $collapsed;
+    }
+
+    private static function isSensitiveSql(string $sql): bool
+    {
+        return preg_match('/password|secret|token|api_key|credit_card|card_number|cvv|otp/i', $sql) === 1;
     }
 
     private static function caller(): array
@@ -165,7 +187,7 @@ class QueryIssueCollector
                 $file = $frame['file'];
                 $line = isset($frame['line']) ? (int) $frame['line'] : 0;
 
-                if ($file === __FILE__ || strpos($file, $packageDir) !== false) {
+                if ($file === __FILE__ || strpos($file, $packageDir.DIRECTORY_SEPARATOR) === 0) {
                     continue;
                 }
 
@@ -179,7 +201,7 @@ class QueryIssueCollector
                     continue;
                 }
 
-                if (self::$basePath !== null && strpos($file, self::$basePath) !== 0) {
+                if (self::$basePath !== null && strpos($file, self::$basePath.DIRECTORY_SEPARATOR) !== 0) {
                     if ($fallback['file'] === '') {
                         $fallback = ['file' => self::relativePath($file), 'line' => $line];
                     }
@@ -198,7 +220,7 @@ class QueryIssueCollector
 
     private static function relativePath(string $file): string
     {
-        if (self::$basePath !== null && strpos($file, self::$basePath) === 0) {
+        if (self::$basePath !== null && strpos($file, self::$basePath.DIRECTORY_SEPARATOR) === 0) {
             return ltrim(substr($file, strlen(self::$basePath)), '/\\');
         }
 
