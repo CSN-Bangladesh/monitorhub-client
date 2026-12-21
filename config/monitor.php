@@ -13,6 +13,18 @@ return [
     // Disable request/response logging while keeping exception reporting active.
     'capture_access_logs' => env('MONITOR_CAPTURE_ACCESS_LOGS', true),
 
+    // Track mail sending so failures report mailable class, recipients,
+    // subject, mailer and the exact app file/line that called Mail::send().
+    'capture_mail' => env('MONITOR_CAPTURE_MAIL', true),
+
+    // Environment/release labels attached to every error (grouping/filtering).
+    'environment' => env('MONITOR_ENVIRONMENT'),
+    'release' => env('MONITOR_RELEASE'),
+
+    // Max stack frames per error. In-app frames are always kept first;
+    // vendor frames fill the remaining budget.
+    'max_frames' => env('MONITOR_MAX_FRAMES', 100),
+
     // Automatically push the request-logging middleware onto these route
     // middleware groups. Set to [] and register LogMonitorRequests manually
     // if you want finer control.

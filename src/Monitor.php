@@ -35,8 +35,8 @@ class Monitor
      *
      * @param  mixed  $level
      */
-    public static function captureException(Throwable $e, $level = null, ?Request $request = null): void
+    public static function captureException(Throwable $e, $level = null, ?Request $request = null, array $context = [], array $tags = []): void
     {
-        MonitorReporter::captureException($e, $level, $request);
+        MonitorReporter::captureException($e, $level, $request, $context, $tags);
     }
 }

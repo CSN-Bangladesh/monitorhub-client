@@ -9,7 +9,8 @@
         "illuminate/contracts": ">=7.0 <15.0",
         "illuminate/http": ">=7.0 <15.0",
         "illuminate/queue": ">=7.0 <15.0",
-        "illuminate/support": ">=7.0 <15.0"
+        "illuminate/support": ">=7.0 <15.0",
+        "symfony/http-foundation": ">=5.0 <8.0"
     },
     "autoload": {
         "psr-4": {
@@ -23,5 +24,23 @@
             ]
         }
     },
-    "prefer-stable": true
+    "prefer-stable": true,
+    "autoload-dev": {
+        "psr-4": {
+            "CsnMonitor\\Tests\\": "tests/"
+        }
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5 || ^11.0",
+        "illuminate/container": ">=10.0 <13.0",
+        "illuminate/events": ">=10.0 <13.0",
+        "illuminate/http": ">=10.0 <13.0"
+    },
+    "suggest": {
+        "illuminate/mail": "Required in the host app for mail failure tracking (present in every full Laravel app).",
+        "illuminate/database": "Required in the host app for N+1 query detection."
+    },
+    "scripts": {
+        "test": "phpunit"
+    }
 }
